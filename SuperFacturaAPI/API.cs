@@ -12,6 +12,11 @@ namespace SuperFactura
 {
 	public class API
 	{
+		// Version del protocolo que habla este cliente. El servidor la compara con la
+		// ultima version que conoce para decidir el formato de la respuesta.
+		// 2.0-net acepta response.title ausente en los errores.
+		public const string Version = "2.0-net";
+
 		private string user, password;
 		string jsonOptions = "";
 		string additionalJsonOptions = null;
@@ -42,6 +47,7 @@ namespace SuperFactura
 		{
 			// .NET generalmente trabaja en UTF-8
 			SetOption("encoding", "UTF-8");
+			SetOption("version", Version);
 		}
 
 		public void SetSavePDF(string outputFile)
@@ -145,7 +151,11 @@ namespace SuperFactura
 
 				if (obj.ack != "ok")
 				{
-					string text = (obj.response.title != "" ? obj.response.title + " - " : "") + obj.response.message;
+					// response.title puede venir ausente (NULL) desde la version 2.0 del
+					// protocolo; comparar un dynamic NULL lanza RuntimeBinderException.
+					string title = obj.response.title;
+					string message = obj.response.message;
+					string text = string.IsNullOrEmpty(title) ? message : title + " - " + message;
 					throw new Exception("ERROR: " + text);
 				}
 
